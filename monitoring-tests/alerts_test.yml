@@ -1,0 +1,30 @@
+rule_files:
+  - ../k8s/monitoring/alerts.yml
+evaluation_interval: 10s
+tests:
+  - name: errors above 5 percent fire the alert
+    interval: 10s
+    input_series:
+      - series: 'http_requests_total{job="devops-mini",status="200"}'
+        values: '0+8x30'
+      - series: 'http_requests_total{job="devops-mini",status="500"}'
+        values: '0+2x30'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: More than 5% of requests are failing
+  - name: all targets down fires AppDown
+    interval: 10s
+    input_series:
+      - series: 'up{job="devops-mini",pod="a"}'
+        values: '0x30'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: AppDown
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations:
+              summary: No application pod can be scraped
